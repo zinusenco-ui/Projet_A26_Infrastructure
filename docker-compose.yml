@@ -1,0 +1,71 @@
+
+services:
+  frontend:
+    image: nginx:1.27-alpine
+    container_name: projet-frontend
+    restart: unless-stopped
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    networks:
+      - frontend-network
+
+  backend:
+    build:
+      context: ./backend
+    container_name: projet-backend
+    restart: unless-stopped
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - frontend-network
+      - backend-network
+
+  database:
+    image: postgres:16-alpine
+    container_name: projet-database
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: portail
+      POSTGRES_USER: portail_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - database-data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portail_user -d portail"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend-network
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: projet-nginx
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+      - "8443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - frontend-network
+
+
+networks:
+  frontend-network:
+    driver: bridge
+
+  backend-network:
+    driver: bridge
+    internal: true
+
+volumes:
+  database-data:

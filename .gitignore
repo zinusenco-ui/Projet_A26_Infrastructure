@@ -1,14 +1,17 @@
+
 # Python
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
 venv/
-
 
 # Environment variables and secrets
 .env
 .env.*
 !.env.example
+
+# TLS private keys
+nginx/ssl/server.key
 
 # IDE
 .vscode/
@@ -21,7 +24,7 @@ Thumbs.db
 # Logs
 *.log
 
-# Backups
-*.sql
-*.sql.gz
-*.enc
+# Generated backups
+backups/*.sql
+backups/*.sql.gz
+backups/*.enc

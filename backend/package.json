@@ -1,0 +1,13 @@
+
+{
+  "name": "educational-portal-api",
+  "version": "1.0.0",
+  "description": "Backend API for the educational portal",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}
