@@ -27,12 +27,22 @@ if [ ! -s "$BACKUP_FILE" ]; then
     exit 1
 fi
 
-echo "Sauvegarde PostgreSQL creee."
 
-# Chiffrer la sauvegarde
+# Verifier la presence du fichier secret
+PASSPHRASE_FILE="$PROJECT_DIR/backups/secrets/backup_passphrase.txt"
+PASSPHRASE_PATH="$(cygpath -w "$PASSPHRASE_FILE")"
+
+if [ ! -s "$PASSPHRASE_FILE" ]; then
+    echo "ERREUR : fichier secret absent ou vide."
+    rm -f "$BACKUP_FILE"
+    exit 1
+fi
+
+# Chiffrer la sauvegarde sans saisie manuelle
 echo "Chiffrement AES-256 en cours..."
 
 if openssl enc -aes-256-cbc -salt -pbkdf2 -iter 600000 \
+   -pass "file:$PASSPHRASE_PATH" \
     -in "$BACKUP_FILE" -out "$ENCRYPTED_FILE"; then
 
     echo "Chiffrement reussi."
@@ -40,6 +50,7 @@ if openssl enc -aes-256-cbc -salt -pbkdf2 -iter 600000 \
 else
     echo "ERREUR : le chiffrement a echoue."
     rm -f "$ENCRYPTED_FILE"
+    rm -f "$BACKUP_FILE"
     exit 1
 fi
 

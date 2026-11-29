@@ -59,6 +59,28 @@ services:
       - frontend-network
 
 
+  backup:
+    build:
+      context: ./backups
+    container_name: projet-backup
+    restart: unless-stopped
+    environment:
+      PGHOST: database
+      PGPORT: 5432
+      PGDATABASE: portail
+      PGUSER: portail_user
+      PGPASSWORD: ${DB_PASSWORD}
+      TZ: America/Montreal
+    volumes:
+      - ./backups:/backups
+      - ./backups/secrets/backup_passphrase.txt:/run/secrets/backup_passphrase:ro
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - backend-network
+
+
 networks:
   frontend-network:
     driver: bridge

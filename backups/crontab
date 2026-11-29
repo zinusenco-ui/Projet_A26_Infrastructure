@@ -1,0 +1,5 @@
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+0 0 * * * /bin/sh /backups/rotate-logs.sh
+1 0 * * * /usr/local/bin/backup-cron.sh >> /backups/backup.log 2>&1

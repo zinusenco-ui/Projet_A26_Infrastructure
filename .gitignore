@@ -28,3 +28,9 @@ Thumbs.db
 backups/*.sql
 backups/*.sql.gz
 backups/*.enc
+
+# Backup encryption secrets
+backups/secrets/
+
+# Docker volume archives
+backups/*.tar
