@@ -1,0 +1,20 @@
+groups:
+  - name: infrastructure-alerts
+    rules:
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Utilisation de la RAM superieure a 90%"
+          description: "La memoire utilisee depasse 90% depuis 5 minutes."
+
+      - alert: LowDiskSpace
+        expr: (node_filesystem_avail_bytes{mountpoint="/mnt/host/c"} / node_filesystem_size_bytes{mountpoint="/mnt/host/c"}) * 100 < 15
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Espace disque faible"
+          description: "Il reste moins de 15% d'espace disque disponible."
