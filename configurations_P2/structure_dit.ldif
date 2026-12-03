@@ -1,0 +1,73 @@
+dn: ou=Utilisateurs,dc=edutech,dc=local
+objectClass: organizationalUnit
+ou: Utilisateurs
+
+dn: ou=Technique,ou=Utilisateurs,dc=edutech,dc=local
+objectClass: organizationalUnit
+ou: Technique
+
+dn: ou=Enseignants,ou=Utilisateurs,dc=edutech,dc=local
+objectClass: organizationalUnit
+ou: Enseignants
+
+dn: ou=Etudiants,ou=Utilisateurs,dc=edutech,dc=local
+objectClass: organizationalUnit
+ou: Etudiants
+
+dn: ou=Groupes,dc=edutech,dc=local
+objectClass: organizationalUnit
+ou: Groupes
+
+dn: cn=grp_technique,ou=Groupes,dc=edutech,dc=local
+objectClass: posixGroup
+cn: grp_technique
+gidNumber: 5001
+
+dn: cn=grp_enseignants,ou=Groupes,dc=edutech,dc=local
+objectClass: posixGroup
+cn: grp_enseignants
+gidNumber: 5002
+
+dn: cn=grp_etudiants,ou=Groupes,dc=edutech,dc=local
+objectClass: posixGroup
+cn: grp_etudiants
+gidNumber: 5003
+
+dn: uid=j.dupont,ou=Technique,ou=Utilisateurs,dc=edutech,dc=local
+objectClass: inetOrgPerson
+objectClass: posixAccount
+objectClass: shadowAccount
+cn: Jean Dupont
+sn: Dupont
+uid: j.dupont
+uidNumber: 10001
+gidNumber: 5001
+homeDirectory: /home/j.dupont
+loginShell: /bin/bash
+mail: j.dupont@edutech.local
+
+dn: uid=m.curie,ou=Enseignants,ou=Utilisateurs,dc=edutech,dc=local
+objectClass: inetOrgPerson
+objectClass: posixAccount
+objectClass: shadowAccount
+cn: Marie Curie
+sn: Curie
+uid: m.curie
+uidNumber: 10002
+gidNumber: 5002
+homeDirectory: /home/m.curie
+loginShell: /bin/bash
+mail: m.curie@edutech.local
+
+dn: uid=l.skywalker,ou=Etudiants,ou=Utilisateurs,dc=edutech,dc=local
+objectClass: inetOrgPerson
+objectClass: posixAccount
+objectClass: shadowAccount
+cn: Luc Skywalker
+sn: Skywalker
+uid: l.skywalker
+uidNumber: 10003
+gidNumber: 5003
+homeDirectory: /home/l.skywalker
+loginShell: /bin/bash
+mail: l.skywalker@edutech.local

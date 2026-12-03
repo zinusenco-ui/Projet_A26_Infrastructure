@@ -1,0 +1,2 @@
+# Example only: replace the UUID and confirm this is the filesystem mounted at /srv.
+UUID=xxxx-xxxx-xxxx  /srv  ext4  defaults,usrquota,grpquota  0  2

@@ -1,0 +1,9 @@
+zone "edutech.local" {
+    type master;
+    file "/etc/bind/zones/db.edutech.local";
+};
+
+zone "20.168.192.in-addr.arpa" {
+    type master;
+    file "/etc/bind/zones/db.192.168.20";
+};
