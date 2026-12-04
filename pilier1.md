@@ -355,7 +355,7 @@ sudo mkdir -p /etc/bind/zones
 ```bind
 $TTL    604800
 @       IN      SOA     ns1.edutech.local. admin.edutech.local. (
-                              2026112901 ; Serial (YYYYMMDDXX)
+                              2026120401 ; Serial (YYYYMMDDXX)
                          604800         ; Refresh
                           86400         ; Retry
                         2419200         ; Expire
@@ -372,6 +372,10 @@ gw-mgmt     IN      A       192.168.99.1
 bastion     IN      A       192.168.99.10
 web         IN      A       192.168.10.20
 
+; Pilier 2 : annuaire et serveur de fichiers/impression
+ldap        IN      A       192.168.20.3
+files       IN      A       192.168.20.10
+
 ; Alias (CNAME)
 dns         IN      CNAME   ns1.edutech.local.
 dhcp        IN      CNAME   ns1.edutech.local.
@@ -382,7 +386,7 @@ dhcp        IN      CNAME   ns1.edutech.local.
 ```bind
 $TTL    604800
 @       IN      SOA     ns1.edutech.local. admin.edutech.local. (
-                              2026112901 ; Serial
+                              2026120401 ; Serial
                          604800         ; Refresh
                           86400         ; Retry
                         2419200         ; Expire
@@ -393,6 +397,8 @@ $TTL    604800
 ; Enregistrements PTR (Résolution inverse IP -> Nom)
 1       IN      PTR     gw-lan.edutech.local.
 2       IN      PTR     ns1.edutech.local.
+3       IN      PTR     ldap.edutech.local.
+10      IN      PTR     files.edutech.local.
 ```
 
 #### Validation et démarrage de BIND9
@@ -458,12 +464,17 @@ subnet 192.168.20.0 netmask 255.255.255.0 {
 # ==========================================================
 
 host serveur-dns-dhcp {
-    hardware ethernet 00:11:22:33:44:55;
+    hardware ethernet 08:00:27:20:00:02;
     fixed-address 192.168.20.2;
 }
 
+host serveur-ldap {
+    hardware ethernet 08:00:27:20:00:03;
+    fixed-address 192.168.20.3;
+}
+
 host serveur-fichiers-lan {
-    hardware ethernet 00:11:22:33:44:66;
+    hardware ethernet 08:00:27:20:00:10;
     fixed-address 192.168.20.10;
 }
 ```

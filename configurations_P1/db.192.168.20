@@ -1,6 +1,6 @@
 $TTL    604800
 @       IN      SOA     ns1.edutech.local. admin.edutech.local. (
-                              2026120301
+                              2026120401
                          604800
                           86400
                         2419200
@@ -10,3 +10,5 @@ $TTL    604800
 
 1       IN      PTR     gw-lan.edutech.local.
 2       IN      PTR     ns1.edutech.local.
+3       IN      PTR     ldap.edutech.local.
+10      IN      PTR     files.edutech.local.

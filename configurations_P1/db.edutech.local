@@ -1,6 +1,6 @@
 $TTL    604800
 @       IN      SOA     ns1.edutech.local. admin.edutech.local. (
-                              2026120301
+                              2026120401
                          604800
                           86400
                         2419200
@@ -14,6 +14,10 @@ gw-dmz      IN      A       192.168.10.1
 gw-mgmt     IN      A       192.168.99.1
 bastion     IN      A       192.168.99.10
 web         IN      A       192.168.10.20
+
+; Pilier 2 : annuaire et serveur de fichiers/impression
+ldap        IN      A       192.168.20.3
+files       IN      A       192.168.20.10
 
 dns         IN      CNAME   ns1.edutech.local.
 dhcp        IN      CNAME   ns1.edutech.local.
