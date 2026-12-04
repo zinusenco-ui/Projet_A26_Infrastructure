@@ -11,10 +11,10 @@ groups:
           description: "La memoire utilisee depasse 90% depuis 5 minutes."
 
       - alert: LowDiskSpace
-        expr: (node_filesystem_avail_bytes{mountpoint="/mnt/host/c"} / node_filesystem_size_bytes{mountpoint="/mnt/host/c"}) * 100 < 15
+        expr: (node_filesystem_avail_bytes{mountpoint=~"/|/mnt/host/c", fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint=~"/|/mnt/host/c", fstype!~"tmpfs|overlay"}) * 100 < 15
         for: 5m
         labels:
           severity: critical
         annotations:
           summary: "Espace disque faible"
-          description: "Il reste moins de 15% d'espace disque disponible."
+          description: "Il reste moins de 15% d'espace disque disponible sur {{ $labels.mountpoint }}."
