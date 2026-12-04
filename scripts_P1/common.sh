@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-PILIER1_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
-CONFIG_DIR="${PILIER1_ROOT}/configurations"
+PILIER1_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+CONFIG_DIR="${PILIER1_ROOT}/configurations_P1"
 
 require_root() {
     if [[ "${EUID}" -ne 0 ]]; then

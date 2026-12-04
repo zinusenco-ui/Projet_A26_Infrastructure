@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 PILIER2_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-CONFIG_DIR="${PILIER2_ROOT}/pilier2-configurations"
+CONFIG_DIR="${PILIER2_ROOT}/configurations_P2"
 
 require_root() {
     if [[ "${EUID}" -ne 0 ]]; then
