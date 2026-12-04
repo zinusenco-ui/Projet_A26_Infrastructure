@@ -10,7 +10,7 @@ config="${CONFIG_DIR}/sshd-hardening.conf"
 target="/etc/ssh/sshd_config.d/99-hardening.conf"
 admin_user="$(awk '$1 == "AllowUsers" { print $2; exit }' "${config}")"
 if [[ -z "${admin_user}" ]] || ! getent passwd "${admin_user}" >/dev/null; then
-    echo "Set AllowUsers in configurations/sshd-hardening.conf to an existing account before continuing." >&2
+    echo "Set AllowUsers in configurations_P1/sshd-hardening.conf to an existing account before continuing." >&2
     exit 1
 fi
 

@@ -8,13 +8,13 @@ require_command ip
 config="${CONFIG_DIR}/dhcpd.conf"
 interfaces_config="${CONFIG_DIR}/isc-dhcp-server"
 if grep -Eqi '00:11:22:33:44:(55|66)' "${config}"; then
-    echo "Replace the example MAC addresses in configurations/dhcpd.conf with the actual device MAC addresses." >&2
+    echo "Replace the example MAC addresses in configurations_P1/dhcpd.conf with the actual device MAC addresses." >&2
     exit 1
 fi
 
 interface="$(sed -n 's/^INTERFACESv4="\([^"]*\)".*/\1/p' "${interfaces_config}")"
 if [[ -z "${interface}" ]] || ! ip link show dev "${interface}" >/dev/null 2>&1; then
-    echo "Set INTERFACESv4 in configurations/isc-dhcp-server to the server's LAN interface." >&2
+    echo "Set INTERFACESv4 in configurations_P1/isc-dhcp-server to the server's LAN interface." >&2
     exit 1
 fi
 

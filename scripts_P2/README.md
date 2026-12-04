@@ -1,13 +1,13 @@
 # Scripts du pilier 2
 
-Les scripts sont concus pour Debian 12 / Ubuntu Server. Ils utilisent les fichiers de `pilier2-configurations/` dans le dossier parent. Lancez chaque script sur le serveur correspondant, pas sur tous les hotes.
+Les scripts sont concus pour Debian 12 / Ubuntu Server. Ils utilisent les fichiers de `configurations_P2/` dans le dossier parent. Lancez chaque script sur le serveur correspondant, pas sur tous les hotes.
 
 ## Preparation
 
 - DNS doit resoudre `ldap.edutech.local` vers `192.168.20.3` et `files.edutech.local` vers `192.168.20.10`.
 - Configurez la passerelle du pilier 1 pour permettre les flux requis entre clients, serveur LDAP (LDAPS 636) et serveur de fichiers (SMB 445, CUPS 631).
 - Les certificats LDAP generes ici sont auto-signes. Le certificat public doit etre copie vers les clients; la cle privee reste sur le serveur LDAP.
-- Configurez la partition de donnees `/srv` dans `/etc/fstab` avec `usrquota,grpquota` avant les scripts Samba/quotas. Utilisez `pilier2-configurations/fstab-quota.example` comme exemple seulement, sans copier son UUID fictif.
+- Configurez la partition de donnees `/srv` dans `/etc/fstab` avec `usrquota,grpquota` avant les scripts Samba/quotas. Utilisez `configurations_P2/fstab-quota.example` comme exemple seulement, sans copier son UUID fictif.
 
 ## Ordre d'execution
 

@@ -1,10 +1,10 @@
 # Scripts du pilier 1
 
-Les scripts Bash s'executent sur Debian 12 ou Ubuntu Server avec les droits root. Ils doivent etre copies avec le dossier `configurations/` (le chemin relatif est utilise pour retrouver les fichiers). La passerelle peut utiliser Netplan ou ifupdown; le script de reseau selectionne la configuration correspondante.
+Les scripts Bash s'executent sur Debian 12 ou Ubuntu Server avec les droits root. Ils doivent etre copies avec le dossier `configurations_P1/` (le chemin relatif est utilise pour retrouver les fichiers). La passerelle peut utiliser Netplan ou ifupdown; le script de reseau selectionne la configuration correspondante.
 
 ## Preparation
 
-Avant le premier lancement, adaptez les interfaces `eth0` a `eth3` a la topologie reelle dans les configurations Netplan et ifupdown. Dans `configurations/sshd-hardening.conf`, remplacez `admin_user` par un compte existant qui dispose deja d'une cle SSH autorisee. Dans `configurations/isc-dhcp-server`, indiquez l'interface LAN du serveur DHCP, puis remplacez les deux adresses MAC d'exemple dans `configurations/dhcpd.conf`.
+Avant le premier lancement, adaptez les interfaces `eth0` a `eth3` a la topologie reelle dans les configurations Netplan et ifupdown. Dans `configurations_P1/sshd-hardening.conf`, remplacez `admin_user` par un compte existant qui dispose deja d'une cle SSH autorisee. Dans `configurations_P1/isc-dhcp-server`, indiquez l'interface LAN du serveur DHCP, puis remplacez les deux adresses MAC d'exemple dans `configurations_P1/dhcpd.conf`.
 
 ## Ordre et machines
 
