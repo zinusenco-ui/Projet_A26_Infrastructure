@@ -1,0 +1,59 @@
+# Pilier 5 - Modules de sondes du blackbox exporter
+
+modules:
+  icmp:
+    prober: icmp
+    timeout: 5s
+    icmp:
+      preferred_ip_protocol: ip4
+
+  # Le DNS interne doit resoudre un nom de la zone edutech.local
+  dns_edutech:
+    prober: dns
+    timeout: 5s
+    dns:
+      transport_protocol: udp
+      preferred_ip_protocol: ip4
+      query_name: "ldap.edutech.local"
+      query_type: "A"
+      valid_rcodes: [NOERROR]
+      validate_answer_rrs:
+        fail_if_not_matches_regexp:
+          - ".*192\\.168\\.20\\.3"
+
+  # Le bastion doit repondre avec une banniere SSH
+  ssh_banner:
+    prober: tcp
+    timeout: 5s
+    tcp:
+      preferred_ip_protocol: ip4
+      query_response:
+        - expect: "^SSH-2.0-"
+
+  # LDAPS : connexion TLS (certificat auto-signe, on mesure aussi son expiration)
+  tcp_tls:
+    prober: tcp
+    timeout: 5s
+    tcp:
+      preferred_ip_protocol: ip4
+      tls: true
+      tls_config:
+        insecure_skip_verify: true
+
+  tcp_connect:
+    prober: tcp
+    timeout: 5s
+    tcp:
+      preferred_ip_protocol: ip4
+
+  # Portail HTTPS : /api/health doit repondre 200 avec "status":"OK"
+  https_portal:
+    prober: http
+    timeout: 5s
+    http:
+      preferred_ip_protocol: ip4
+      valid_status_codes: [200]
+      fail_if_body_not_matches_regexp:
+        - '"status":"OK"'
+      tls_config:
+        insecure_skip_verify: true

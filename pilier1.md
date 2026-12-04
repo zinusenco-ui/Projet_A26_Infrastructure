@@ -102,6 +102,9 @@ define NET_DMZ = 192.168.10.0/24
 define NET_LAN = 192.168.20.0/24
 define NET_MGMT = 192.168.99.0/24
 
+# Pilier 5 : serveur de supervision (Prometheus)
+define MONITORING = 192.168.99.20
+
 table inet filter {
     # Chaîne INPUT : Trafic destiné directement au pare-feu
     chain input {
@@ -123,6 +126,9 @@ table inet filter {
 
         # Autoriser l'administration SSH du pare-feu UNIQUEMENT depuis le réseau de gestion
         iifname $IF_MGMT tcp dport 22 accept
+
+        # Pilier 5 : node_exporter de la passerelle, lu uniquement par la VM monitoring
+        iifname $IF_MGMT ip saddr $MONITORING tcp dport 9100 accept
     }
 
     # Chaîne FORWARD : Trafic qui traverse le pare-feu d'une zone à une autre
@@ -148,6 +154,12 @@ table inet filter {
 
         # 5. Accès au Bastion SSH depuis le WAN ou le LAN (port SSH personnalisé 2222)
         oifname $IF_MGMT ip daddr 192.168.99.10 tcp dport 2222 accept
+
+        # 6. Pilier 5 : supervision depuis la VM monitoring (voir pilier5.md)
+        iifname $IF_MGMT ip saddr $MONITORING oifname { $IF_LAN, $IF_DMZ } icmp type echo-request accept
+        iifname $IF_MGMT ip saddr $MONITORING oifname $IF_LAN tcp dport { 53, 445, 631, 636, 9100 } accept
+        iifname $IF_MGMT ip saddr $MONITORING oifname $IF_LAN udp dport 53 accept
+        iifname $IF_MGMT ip saddr $MONITORING oifname $IF_DMZ ip daddr 192.168.10.20 tcp dport { 443, 9100, 9113, 9187, 9300 } accept
     }
 
     # Chaîne OUTPUT : Trafic sortant initié par le pare-feu lui-même
@@ -355,7 +367,7 @@ sudo mkdir -p /etc/bind/zones
 ```bind
 $TTL    604800
 @       IN      SOA     ns1.edutech.local. admin.edutech.local. (
-                              2026120401 ; Serial (YYYYMMDDXX)
+                              2026120402 ; Serial (YYYYMMDDXX)
                          604800         ; Refresh
                           86400         ; Retry
                         2419200         ; Expire
@@ -370,6 +382,7 @@ gw-lan      IN      A       192.168.20.1
 gw-dmz      IN      A       192.168.10.1
 gw-mgmt     IN      A       192.168.99.1
 bastion     IN      A       192.168.99.10
+monitoring  IN      A       192.168.99.20
 web         IN      A       192.168.10.20
 
 ; Pilier 2 : annuaire et serveur de fichiers/impression

@@ -1,20 +1,138 @@
 groups:
-  - name: infrastructure-alerts
+  # ----- Disponibilite -----
+  - name: disponibilite
     rules:
+      - alert: InstanceDown
+        expr: up{job=~"node|nginx|postgres|api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Cible injoignable : {{ $labels.instance_name }} ({{ $labels.job }})"
+          description: "Prometheus ne peut plus collecter {{ $labels.instance }} depuis 2 minutes (VM arretee, service arrete ou pare-feu)."
+
+      - alert: ServiceDown
+        expr: probe_success{job!="probe-icmp"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service indisponible : {{ $labels.service }}"
+          description: "La sonde {{ $labels.job }} vers {{ $labels.instance }} echoue depuis 2 minutes."
+
+      - alert: HostUnreachable
+        expr: probe_success{job="probe-icmp"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Hote injoignable (ping) : {{ $labels.instance }}"
+          description: "{{ $labels.instance }} ne repond plus au ping depuis 2 minutes."
+
+      - alert: CertificateExpiringSoon
+        expr: (probe_ssl_earliest_cert_expiry - time()) / 86400 < 14
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Certificat TLS bientot expire : {{ $labels.instance }}"
+          description: "Le certificat expire dans {{ $value | humanize }} jours."
+
+  # ----- Ressources des VMs -----
+  - name: ressources
+    rules:
+      - alert: HighCpuUsage
+        expr: 100 * (1 - avg by (instance, instance_name) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU > 90% sur {{ $labels.instance_name }}"
+          description: "Utilisation CPU de {{ $value | humanize }}% depuis 10 minutes."
+
       - alert: HighMemoryUsage
-        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
         for: 5m
         labels:
           severity: warning
         annotations:
-          summary: "Utilisation de la RAM superieure a 90%"
-          description: "La memoire utilisee depasse 90% depuis 5 minutes."
+          summary: "RAM > 90% sur {{ $labels.instance_name }}"
+          description: "Memoire utilisee : {{ $value | humanize }}% depuis 5 minutes."
 
       - alert: LowDiskSpace
-        expr: (node_filesystem_avail_bytes{mountpoint=~"/|/mnt/host/c", fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint=~"/|/mnt/host/c", fstype!~"tmpfs|overlay"}) * 100 < 15
+        expr: (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"}) * 100 < 15
         for: 5m
         labels:
           severity: critical
         annotations:
-          summary: "Espace disque faible"
-          description: "Il reste moins de 15% d'espace disque disponible sur {{ $labels.mountpoint }}."
+          summary: "Espace disque faible sur {{ $labels.instance_name }} ({{ $labels.mountpoint }})"
+          description: "Il reste {{ $value | humanize }}% d'espace libre."
+
+      - alert: HostRebooted
+        expr: (time() - node_boot_time_seconds) < 600
+        labels:
+          severity: info
+        annotations:
+          summary: "{{ $labels.instance_name }} a redemarre"
+          description: "La VM a demarre il y a moins de 10 minutes."
+
+  # ----- Portail (nginx, API, PostgreSQL) -----
+  - name: portail
+    rules:
+      - alert: NginxDown
+        expr: nginx_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "nginx ne repond plus a l'exporteur"
+          description: "nginx_up = 0 sur {{ $labels.instance_name }}."
+
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL indisponible"
+          description: "L'exporteur ne peut plus se connecter a la base portail."
+
+      - alert: PostgresTooManyConnections
+        expr: sum(pg_stat_activity_count) / max(pg_settings_max_connections) * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Connexions PostgreSQL > 80%"
+          description: "{{ $value | humanize }}% des connexions disponibles sont utilisees."
+
+      - alert: ApiHighErrorRate
+        expr: |
+          sum(rate(http_requests_total{job="api", status=~"5.."}[5m]))
+            / sum(rate(http_requests_total{job="api"}[5m])) * 100 > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Erreurs 5xx de l'API > 5%"
+          description: "{{ $value | humanize }}% des requetes de l'API echouent."
+
+      - alert: ApiSlowResponses
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{job="api", route!="/metrics"}[5m]))) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API lente (p95 > 1 s)"
+          description: "95% des requetes prennent moins de {{ $value | humanizeDuration }}."
+
+      - alert: ApiDatabaseErrors
+        expr: api_database_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "L'API n'arrive plus a lire PostgreSQL"
+          description: "La derniere requete de l'API vers la base a echoue."

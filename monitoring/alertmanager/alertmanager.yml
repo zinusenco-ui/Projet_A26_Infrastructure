@@ -1,0 +1,32 @@
+# Pilier 5 - Alertmanager
+#
+# Par defaut, les alertes sont regroupees et visibles dans l'interface
+# (http://192.168.99.20:9093) et dans Grafana. Pour recevoir des courriels,
+# decommentez le bloc email_configs et renseignez votre serveur SMTP.
+
+route:
+  receiver: "equipe-infra"
+  group_by: ["alertname", "instance"]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers: ['severity="critical"']
+      receiver: "equipe-infra"
+      repeat_interval: 1h
+
+# Une alerte critique masque l'alerte "warning" equivalente sur la meme instance
+inhibit_rules:
+  - source_matchers: ['severity="critical"']
+    target_matchers: ['severity="warning"']
+    equal: ["instance"]
+
+receivers:
+  - name: "equipe-infra"
+    # email_configs:
+    #   - to: "admin@edutech.local"
+    #     from: "alertmanager@edutech.local"
+    #     smarthost: "smtp.example.com:587"
+    #     auth_username: "alertmanager@edutech.local"
+    #     auth_password_file: "/etc/alertmanager/smtp_password"
+    #     send_resolved: true

@@ -1,3 +1,4 @@
+# Pilier 5 - Configuration Prometheus (VM monitoring 192.168.99.20)
 
 global:
   scrape_interval: 15s
@@ -6,11 +7,104 @@ global:
 rule_files:
   - "alert_rules.yml"
 
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
 scrape_configs:
+  # Prometheus lui-meme
   - job_name: "prometheus"
     static_configs:
-      - targets: ["prometheus:9090"]
+      - targets: ["localhost:9090"]
 
-  - job_name: "node-exporter"
+  # Ressources systeme de chaque VM (prometheus-node-exporter, port 9100)
+  - job_name: "node"
     static_configs:
-      - targets: ["node-exporter:9100"]
+      - targets: ["192.168.99.1:9100"]
+        labels: { instance_name: "gateway", role: "passerelle" }
+      - targets: ["192.168.99.10:9100"]
+        labels: { instance_name: "bastion", role: "bastion" }
+      - targets: ["192.168.99.20:9100"]
+        labels: { instance_name: "monitoring", role: "supervision" }
+      - targets: ["192.168.20.2:9100"]
+        labels: { instance_name: "ns1", role: "dns-dhcp" }
+      - targets: ["192.168.20.3:9100"]
+        labels: { instance_name: "ldap", role: "annuaire" }
+      - targets: ["192.168.20.10:9100"]
+        labels: { instance_name: "files", role: "fichiers-impression" }
+      - targets: ["192.168.10.20:9100"]
+        labels: { instance_name: "web", role: "portail" }
+
+  # Portail Docker (VM web, DMZ)
+  - job_name: "nginx"
+    static_configs:
+      - targets: ["192.168.10.20:9113"]
+        labels: { instance_name: "web" }
+
+  - job_name: "postgres"
+    static_configs:
+      - targets: ["192.168.10.20:9187"]
+        labels: { instance_name: "web" }
+
+  - job_name: "api"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["192.168.10.20:9300"]
+        labels: { instance_name: "web" }
+
+  # ----- Sondes actives (blackbox exporter) -----
+  - job_name: "probe-icmp"
+    metrics_path: /probe
+    params: { module: [icmp] }
+    static_configs:
+      - targets: ["192.168.99.1", "192.168.99.10", "192.168.20.2", "192.168.20.3", "192.168.20.10", "192.168.10.20"]
+    relabel_configs: &blackbox_relabel
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  - job_name: "probe-dns"
+    metrics_path: /probe
+    params: { module: [dns_edutech] }
+    static_configs:
+      - targets: ["192.168.20.2:53"]
+        labels: { service: "dns" }
+    relabel_configs: *blackbox_relabel
+
+  - job_name: "probe-ssh"
+    metrics_path: /probe
+    params: { module: [ssh_banner] }
+    static_configs:
+      - targets: ["192.168.99.10:2222"]
+        labels: { service: "ssh-bastion" }
+    relabel_configs: *blackbox_relabel
+
+  - job_name: "probe-tls"
+    metrics_path: /probe
+    params: { module: [tcp_tls] }
+    static_configs:
+      - targets: ["192.168.20.3:636"]
+        labels: { service: "ldaps" }
+    relabel_configs: *blackbox_relabel
+
+  - job_name: "probe-tcp"
+    metrics_path: /probe
+    params: { module: [tcp_connect] }
+    static_configs:
+      - targets: ["192.168.20.10:445"]
+        labels: { service: "samba" }
+      - targets: ["192.168.20.10:631"]
+        labels: { service: "cups" }
+    relabel_configs: *blackbox_relabel
+
+  - job_name: "probe-https"
+    metrics_path: /probe
+    params: { module: [https_portal] }
+    static_configs:
+      - targets: ["https://192.168.10.20/api/health"]
+        labels: { service: "portail" }
+    relabel_configs: *blackbox_relabel
