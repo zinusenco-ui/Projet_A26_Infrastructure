@@ -1,4 +1,3 @@
-
 #!/bin/sh
 
 set -eu
@@ -9,6 +8,9 @@ DATE=$(date +"%Y-%m-%d_%H-%M-%S")
 BACKUP_FILE="/backups/portail_${DATE}.sql"
 ENCRYPTED_FILE="${BACKUP_FILE}.enc"
 PASSPHRASE_FILE="/run/secrets/backup_passphrase"
+
+# Duree de conservation des sauvegardes (jours)
+RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-14}"
 
 echo "Debut de la sauvegarde automatique..."
 
@@ -31,8 +33,10 @@ if [ ! -s "$BACKUP_FILE" ]; then
 fi
 
 # Chiffrer la sauvegarde
-openssl enc -aes-256-cbc -salt -pbkdf2 -iter 600000 \
-    -pass "file:$PASSPHRASE_FILE" \
+# Le secret est lu sans \r ni \n : meme mot de passe que le fichier
+# ait ete edite sous Windows (CRLF) ou sous Linux (LF).
+tr -d '\r\n' < "$PASSPHRASE_FILE" | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 600000 \
+    -pass stdin \
     -in "$BACKUP_FILE" \
     -out "$ENCRYPTED_FILE"
 
@@ -48,3 +52,10 @@ rm -f "$BACKUP_FILE"
 trap - EXIT
 
 echo "Sauvegarde chiffree avec succes : $ENCRYPTED_FILE"
+
+# Supprimer les sauvegardes de plus de RETENTION_DAYS jours
+# (seulement apres une sauvegarde reussie)
+find /backups -maxdepth 1 -type f -name 'portail_*.sql.enc' -mtime +"$RETENTION_DAYS" | while read -r OLD; do
+    rm -f "$OLD"
+    echo "Ancienne sauvegarde supprimee : $OLD"
+done

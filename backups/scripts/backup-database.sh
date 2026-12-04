@@ -1,4 +1,3 @@
-
 #!/bin/bash
 
 # Dossier du projet
@@ -30,7 +29,6 @@ fi
 
 # Verifier la presence du fichier secret
 PASSPHRASE_FILE="$PROJECT_DIR/backups/secrets/backup_passphrase.txt"
-PASSPHRASE_PATH="$(cygpath -w "$PASSPHRASE_FILE")"
 
 if [ ! -s "$PASSPHRASE_FILE" ]; then
     echo "ERREUR : fichier secret absent ou vide."
@@ -41,8 +39,9 @@ fi
 # Chiffrer la sauvegarde sans saisie manuelle
 echo "Chiffrement AES-256 en cours..."
 
-if openssl enc -aes-256-cbc -salt -pbkdf2 -iter 600000 \
-   -pass "file:$PASSPHRASE_PATH" \
+# Secret lu sans \r ni \n (fonctionne sous Windows et Linux)
+if tr -d '\r\n' < "$PASSPHRASE_FILE" | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 600000 \
+    -pass stdin \
     -in "$BACKUP_FILE" -out "$ENCRYPTED_FILE"; then
 
     echo "Chiffrement reussi."

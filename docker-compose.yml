@@ -71,6 +71,7 @@ services:
       PGUSER: portail_user
       PGPASSWORD: ${DB_PASSWORD}
       TZ: America/Montreal
+      BACKUP_RETENTION_DAYS: 14
     volumes:
       - ./backups:/backups
       - ./backups/secrets/backup_passphrase.txt:/run/secrets/backup_passphrase:ro

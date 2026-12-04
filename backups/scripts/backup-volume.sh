@@ -1,4 +1,3 @@
-
 #!/bin/bash
 
 set -euo pipefail
@@ -12,7 +11,6 @@ BACKUP_FILE="$BACKUP_DIR/volume_${DATE}.tar"
 ENCRYPTED_FILE="${BACKUP_FILE}.enc"
 
 PASSPHRASE_FILE="$BACKUP_DIR/secrets/backup_passphrase.txt"
-PASSPHRASE_PATH="$(cygpath -w "$PASSPHRASE_FILE")"
 
 echo "Debut de la sauvegarde du volume Docker..."
 
@@ -35,17 +33,22 @@ if [ "$(docker inspect -f '{{.State.Running}}' projet-database)" = "true" ]; the
 fi
 
 # Sauvegarder le contenu du volume
-BACKUP_DIR_WINDOWS="$(cygpath -m "$BACKUP_DIR")"
+# Sous Git Bash (Windows), docker attend un chemin du type C:/...
+if command -v cygpath >/dev/null 2>&1; then
+    BACKUP_DIR_DOCKER="$(cygpath -m "$BACKUP_DIR")"
+else
+    BACKUP_DIR_DOCKER="$BACKUP_DIR"
+fi
 
 MSYS_NO_PATHCONV=1 docker run --rm \
     -v "$VOLUME_NAME:/source:ro" \
-    -v "$BACKUP_DIR_WINDOWS:/backup" \
+    -v "$BACKUP_DIR_DOCKER:/backup" \
     alpine:3.21 \
     tar -cf "/backup/$(basename "$BACKUP_FILE")" -C /source .
 
 # Chiffrer l'archive
-openssl enc -aes-256-cbc -salt -pbkdf2 -iter 600000 \
-    -pass "file:$PASSPHRASE_PATH" \
+tr -d '\r\n' < "$PASSPHRASE_FILE" | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 600000 \
+    -pass stdin \
     -in "$BACKUP_FILE" \
     -out "$ENCRYPTED_FILE"
 
