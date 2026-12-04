@@ -13,7 +13,7 @@ Projet de conception et de deploiement d'une infrastructure informatique pour l'
 - Node.js (API backend)
 - PostgreSQL 16
 - OpenSSL (sauvegardes chiffrees AES-256)
-- Prometheus / Node Exporter / Grafana
+- Prometheus / Alertmanager / Blackbox Exporter / Node Exporter / Grafana
 - Git / GitHub
 
 ## Architecture
@@ -24,7 +24,8 @@ Infrastructure basee sur une architecture multi-tiers conteneurisee :
 Client --HTTPS--> nginx (8443) --> frontend (nginx statique)
                                \--> backend (Node.js :3000) --> database (PostgreSQL, reseau interne)
 backup (cron) --> database : pg_dump chiffre chaque nuit
-prometheus <-- node-exporter ; grafana --> prometheus (accessibles en local seulement)
+VM monitoring (192.168.99.20) : Prometheus --> node_exporter de chaque VM, sondes des services,
+                                exporteurs du portail ; Alertmanager ; Grafana
 ```
 
 ## Piliers du projet
@@ -33,7 +34,7 @@ prometheus <-- node-exporter ; grafana --> prometheus (accessibles en local seul
 2. Gestion des identites et des donnees - [`pilier2.md`](pilier2.md), `configurations_P2/`, `scripts_P2/`
 3. Conteneurisation et reverse proxy - `docker-compose.yml`, `nginx/`, `frontend/`, `backend/`, `database/`
 4. Automatisation et sauvegardes - `backups/`
-5. Observabilite et surveillance - `monitoring/`
+5. Observabilite et surveillance - [`pilier5.md`](pilier5.md), `monitoring/`, `configurations_P5/`, `scripts_P5/`
 
 ## Demarrage rapide
 
@@ -44,5 +45,6 @@ docker compose up -d --build
 ```
 
 - Portail : https://localhost:8443
-- Prometheus : http://127.0.0.1:9090
-- Grafana : http://127.0.0.1:3001
+- Metriques (supervision) : http://127.0.0.1:9300/metrics (API), :9113 (nginx), :9187 (PostgreSQL)
+
+La supervision (Prometheus, Alertmanager, Grafana) tourne sur la VM monitoring : voir `pilier5.md`.

@@ -49,6 +49,8 @@ services:
     ports:
       - "8080:80"
       - "8443:443"
+      # Metriques de l'API (/metrics), reservees a la supervision
+      - "${METRICS_BIND:-127.0.0.1}:9300:9300"
     volumes:
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - ./nginx/ssl:/etc/nginx/ssl:ro
@@ -82,49 +84,40 @@ services:
       - backend-network
 
 
-  prometheus:
-    image: prom/prometheus:v3.2.1
-    container_name: projet-prometheus
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:9090:9090"
-    volumes:
-      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - ./monitoring/prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
-      - prometheus-data:/prometheus
-    depends_on:
-      - node-exporter
-    networks:
-      - monitoring-network
+  # ----- Pilier 5 : exporteurs de metriques du portail -----
+  # Collectes par Prometheus sur la VM monitoring (192.168.99.20).
+  # METRICS_BIND (fichier .env) : 127.0.0.1 par defaut (poste local),
+  # 192.168.10.20 sur la VM web pour que la VM monitoring puisse les lire.
 
-  node-exporter:
-    image: prom/node-exporter:v1.8.2
-    container_name: projet-node-exporter
+  nginx-exporter:
+    image: nginx/nginx-prometheus-exporter:1.4.2
+    container_name: projet-nginx-exporter
     restart: unless-stopped
-    volumes:
-      - /proc:/host/proc:ro
-      - /sys:/host/sys:ro
-      - /:/rootfs:ro
     command:
-      - '--path.procfs=/host/proc'
-      - '--path.rootfs=/rootfs'
-      - '--path.sysfs=/host/sys'
-      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($|/)'
-    networks:
-      - monitoring-network
-
-  grafana:
-    image: grafana/grafana:11.4.0
-    container_name: projet-grafana
-    restart: unless-stopped
+      - "--nginx.scrape-uri=http://nginx:8081/stub_status"
     ports:
-      - "127.0.0.1:3001:3000"
-    volumes:
-      - grafana-data:/var/lib/grafana
+      - "${METRICS_BIND:-127.0.0.1}:9113:9113"
     depends_on:
-      - prometheus
+      - nginx
     networks:
-      - monitoring-network
+      - frontend-network
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.17.1
+    container_name: projet-postgres-exporter
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_URI: "database:5432/portail?sslmode=disable"
+      DATA_SOURCE_USER: portail_user
+      DATA_SOURCE_PASS: ${DB_PASSWORD}
+    ports:
+      - "${METRICS_BIND:-127.0.0.1}:9187:9187"
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - backend-network
+      - metrics-network
 
 networks:
   frontend-network:
@@ -134,10 +127,9 @@ networks:
     driver: bridge
     internal: true
 
-  monitoring-network:
+  # Reseau non interne : permet de publier le port de postgres-exporter
+  metrics-network:
     driver: bridge
 
 volumes:
   database-data:
-  prometheus-data:
-  grafana-data:
