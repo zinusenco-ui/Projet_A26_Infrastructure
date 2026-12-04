@@ -14,13 +14,16 @@
 
 set -euo pipefail
 
-# Empecher Git Bash (Windows) de convertir les chemins passes a docker
-export MSYS_NO_PATHCONV=1
-
 PROJECT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 BACKUP_DIR="$PROJECT_DIR/backups"
 PASSPHRASE_FILE="$BACKUP_DIR/secrets/backup_passphrase.txt"
-COMPOSE=(docker compose -f "$PROJECT_DIR/docker-compose.yml")
+# Sous Git Bash (Windows), docker.exe attend un chemin du type C:/...
+if command -v cygpath >/dev/null 2>&1; then
+    COMPOSE_FILE_PATH="$(cygpath -m "$PROJECT_DIR/docker-compose.yml")"
+else
+    COMPOSE_FILE_PATH="$PROJECT_DIR/docker-compose.yml"
+fi
+COMPOSE=(docker compose -f "$COMPOSE_FILE_PATH")
 
 DB_NAME="portail"
 DB_USER="portail_user"
@@ -57,8 +60,24 @@ if [ ! -s "$PASSPHRASE_FILE" ]; then
     exit 1
 fi
 
-# Verifier que la base est demarree
-if ! "${COMPOSE[@]}" exec -T database pg_isready -U "$DB_USER" -d "$DB_NAME" >/dev/null 2>&1; then
+# Verifier que Docker puis la base sont demarres
+if ! docker info >/dev/null 2>&1; then
+    echo "ERREUR : Docker n'est pas demarre (lancez Docker Desktop puis reessayez)." >&2
+    exit 1
+fi
+
+# Attendre jusqu'a 30 s (demarrage ou recuperation de PostgreSQL)
+DB_READY=0
+for _ in $(seq 1 15); do
+    if "${COMPOSE[@]}" exec -T database pg_isready -U "$DB_USER" -d "$DB_NAME" </dev/null >/dev/null 2>&1; then
+        DB_READY=1
+        break
+    fi
+    echo "En attente de la base de donnees..."
+    sleep 2
+done
+
+if [ "$DB_READY" -ne 1 ]; then
     echo "ERREUR : le conteneur database n'est pas pret (docker compose up -d database)." >&2
     exit 1
 fi
@@ -96,7 +115,7 @@ echo "Dump valide : $(grep -c '^CREATE TABLE' "$TMP_SQL") table(s)."
 if [ "$ASSUME_YES" -ne 1 ]; then
     echo
     echo "ATTENTION : toutes les donnees actuelles de la base '$DB_NAME' seront remplacees."
-    read -r -p "Tapez 'oui' pour continuer : " ANSWER
+    read -r -p "Tapez 'oui' pour continuer : " ANSWER  || ANSWER=""
     if [ "$ANSWER" != "oui" ]; then
         echo "Restauration annulee."
         exit 0
@@ -106,7 +125,8 @@ fi
 # 2. Sauvegarde de securite de l'etat actuel
 if [ "$SAFETY_BACKUP" -eq 1 ]; then
     echo "Sauvegarde de securite de l'etat actuel..."
-    if ! "${COMPOSE[@]}" exec -T backup /usr/local/bin/backup-cron.sh; then
+    # MSYS_NO_PATHCONV : sous Git Bash, garder le chemin Linux du conteneur tel quel
+    if ! MSYS_NO_PATHCONV=1 "${COMPOSE[@]}" exec -T backup /usr/local/bin/backup-cron.sh </dev/null; then
         echo "ERREUR : sauvegarde de securite impossible (conteneur backup arrete ?)." >&2
         echo "Relancez avec --no-safety-backup pour ignorer cette etape." >&2
         exit 1
@@ -125,6 +145,6 @@ echo "Restauration en cours..."
 
 # Verification
 COUNT="$("${COMPOSE[@]}" exec -T database \
-    psql -tA -U "$DB_USER" -d "$DB_NAME" -c "SELECT count(*) FROM courses;")"
+    psql -tA -U "$DB_USER" -d "$DB_NAME" -c "SELECT count(*) FROM courses;" </dev/null)"
 
 echo "Restauration terminee : $COUNT cours dans la table courses."
